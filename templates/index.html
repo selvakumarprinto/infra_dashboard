@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Infrastructure Performance Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght=400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #f8fafc;
+            background-image:
+                radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.05) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(203, 213, 225, 0.2) 0px, transparent 50%);
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+        }
+        input:disabled + span, input:disabled {
+            color: #cbd5e1 !important;
+            cursor: not-allowed;
+        }
+        .disabled-card {
+            background-color: #f1f5f9 !important;
+            border-color: #e2e8f0 !important;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body class="text-slate-700 min-h-screen antialiased pb-12">
+
+    <header class="border-b border-slate-200 bg-white/80 backdrop-blur-md sticky top-0 z-50 shadow-sm">
+        <div class="max-w-[1600px] mx-auto px-6 h-20 flex items-center justify-between">
+            <div>
+                <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Infrastructure Control Hub</h1>
+                <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide mt-0.5">Strict 10:00 AM Daily Compliance Monitoring System</p>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-[1600px] mx-auto px-6 mt-8 space-y-8">
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                <div class="p-4 rounded-xl font-medium flex items-center shadow-md {% if category == 'success' %} bg-emerald-50 text-emerald-700 border border-emerald-200 {% else %} bg-rose-50 text-rose-700 border border-rose-200 {% endif %}">
+                    <span class="mr-3">⚡</span>{{ message }}
+                </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Simplified Status Cards -->
+            <section class="lg:col-span-2 glass-card rounded-2xl p-6 shadow-sm space-y-4">
+                <h2 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-4">Today's Engineer Status</h2>
+                <div class="grid grid-cols-2 md:grid-cols-3 gap-3 overflow-y-auto max-h-[22rem] pr-2">
+                    {% for name, stats in metrics.items() %}
+                    <div class="bg-white border border-slate-200 rounded-xl p-4 flex flex-col xl:flex-row items-center justify-between gap-2 shadow-sm">
+                        <h3 class="font-bold text-slate-800 text-sm truncate" title="{{ name }}">{{ name }}</h3>
+                        
+                        <span class="text-[10px] font-bold px-2 py-1 rounded uppercase tracking-wide whitespace-nowrap
+                            {% if 'On Time' in stats.today_status %} bg-emerald-100 text-emerald-700 border border-emerald-200
+                            {% elif 'Delayed' in stats.today_status %} bg-amber-100 text-amber-700 border border-amber-200
+                            {% else %} bg-slate-100 text-slate-500 border border-slate-200 {% endif %}">
+                            {{ stats.today_status }}
+                        </span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <!-- Chart -->
+            <section class="glass-card rounded-2xl p-6 shadow-sm flex flex-col justify-between">
+                <h2 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">SLA Volume Performance Analytics Chart</h2>
+                <div class="relative w-full h-64">
+                    <canvas id="slaComparisonChart"></canvas>
+                </div>
+            </section>
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-3 gap-8 items-start">
+
+            <section class="glass-card rounded-2xl p-6 shadow-sm space-y-5">
+                <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider border-b border-slate-200 pb-3">Log Form Validation</h2>
+                <form id="logForm" action="/" method="POST" enctype="multipart/form-data" class="space-y-4">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-500 mb-2">Company System Node</label>
+                            <select name="company" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-700 font-medium outline-none shadow-sm focus:border-indigo-500">
+                                <option value="Printo">Printo</option>
+                                <option value="Canvera">Canvera</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-500 mb-2">Field Engineer Identity</label>
+                            <select id="engineerSelect" name="engineer" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-700 font-medium outline-none shadow-sm focus:border-indigo-500">
+                                <option value="Anand">Anand</option>
+                                <option value="Balaji">Balaji</option>
+                                <option value="Bharatha">Bharatha</option>
+                                <option value="Abu">Abu</option>
+                                <option value="Selva">Selva</option>
+                                <option value="Solomon">Solomon</option>
+                                <option value="Prakasha">Prakasha</option>
+                                <option value="Shanteshwar Maddheshia">Shanteshwar Maddheshia</option>
+                                <option value="Siva">Siva</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-500 mb-2">Checklist Matrices</label>
+                        <div class="grid grid-cols-3 gap-2 mb-3">
+                            <label id="container-machine" class="checkbox-container flex flex-col items-center justify-center text-center cursor-pointer bg-white p-2.5 rounded-xl border border-slate-200 shadow-sm hover:border-slate-300">
+                                <input type="checkbox" id="chk-machine" name="machine" class="accent-indigo-600 h-4 w-4 mb-1">
+                                <span class="text-[10px] font-bold text-slate-600">Machine OK</span>
+                            </label>
+                            <label id="container-electrical" class="checkbox-container flex flex-col items-center justify-center text-center cursor-pointer bg-white p-2.5 rounded-xl border border-slate-200 shadow-sm hover:border-slate-300">
+                                <input type="checkbox" id="chk-electrical" name="electrical" class="accent-indigo-600 h-4 w-4 mb-1">
+                                <span class="text-[10px] font-bold text-slate-600">Electrical OK</span>
+                            </label>
+                            <label id="container-dg" class="checkbox-container flex flex-col items-center justify-center text-center cursor-pointer bg-white p-2.5 rounded-xl border border-slate-200 shadow-sm hover:border-slate-300">
+                                <input type="checkbox" id="chk-dg" name="dg" class="accent-indigo-600 h-4 w-4 mb-1">
+                                <span class="text-[10px] font-bold text-slate-600">DG</span>
+                            </label>
+                            <label id="container-ac" class="checkbox-container flex flex-col items-center justify-center text-center cursor-pointer bg-white p-2.5 rounded-xl border border-slate-200 shadow-sm hover:border-slate-300">
+                                <input type="checkbox" id="chk-ac" name="ac" class="accent-indigo-600 h-4 w-4 mb-1">
+                                <span class="text-[10px] font-bold text-slate-600">AC</span>
+                            </label>
+                            <label id="container-facilities" class="checkbox-container flex flex-col items-center justify-center text-center cursor-pointer bg-white p-2.5 rounded-xl border border-slate-200 shadow-sm hover:border-slate-300">
+                                <input type="checkbox" id="chk-facilities" name="facilities" class="accent-indigo-600 h-4 w-4 mb-1">
+                                <span class="text-[10px] font-bold text-slate-600">Facilities</span>
+                            </label>
+                            <label id="container-it" class="checkbox-container flex flex-col items-center justify-center text-center cursor-pointer bg-white p-2.5 rounded-xl border border-slate-200 shadow-sm hover:border-slate-300">
+                                <input type="checkbox" id="chk-it" name="it" class="accent-indigo-600 h-4 w-4 mb-1">
+                                <span class="text-[10px] font-bold text-slate-600">IT</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-500 mb-2">Upload Documentation</label>
+                        <input type="file" name="file_upload" class="w-full bg-white border border-slate-200 rounded-xl px-2 py-2 text-[11px] text-slate-500 file:bg-slate-100 file:text-slate-700 file:border-slate-200 file:py-0.5 file:px-2 file:rounded file:mr-2 shadow-sm">
+                    </div>
+
+                    <div class="space-y-3">
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Machine Breakdown Details 1</label>
+                            <input type="text" name="breakdown_details_1" placeholder="Breakdown documentation log 1" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-700 outline-none shadow-sm focus:border-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Machine Breakdown Details 2</label>
+                            <input type="text" name="breakdown_details_2" placeholder="Breakdown documentation log 2" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-700 outline-none shadow-sm focus:border-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Machine Breakdown Details 3</label>
+                            <input type="text" name="breakdown_details_3" placeholder="Breakdown documentation log 3" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-700 outline-none shadow-sm focus:border-indigo-500">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-500 mb-2">Notes / Remarks</label>
+                        <textarea name="remarks" rows="2" placeholder="Write engineering notes..." class="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-700 outline-none shadow-sm resize-none focus:border-indigo-500"></textarea>
+                    </div>
+
+                    <button id="submitBtn" type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs py-3.5 px-4 rounded-xl shadow-sm transition-all tracking-wider disabled:bg-slate-300 disabled:cursor-not-allowed">
+                        SUBMIT STATUS
+                    </button>
+                </form>
+            </section>
+
+            <section class="xl:col-span-2 glass-card rounded-2xl p-6 shadow-sm space-y-4">
+                <div class="flex flex-col md:flex-row md:items-center justify-between border-b border-slate-200 pb-3 gap-4">
+                    <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider">Historical Registry System Log</h2>
+                    <div class="flex items-center gap-2 text-xs">
+                        <label class="font-bold text-slate-500 uppercase">From:</label>
+                        <input type="date" id="filterStartDate" class="bg-white border border-slate-200 rounded-lg px-2 py-1 outline-none text-slate-700 focus:border-indigo-500">
+                        <label class="font-bold text-slate-500 uppercase ml-2">To:</label>
+                        <input type="date" id="filterEndDate" class="bg-white border border-slate-200 rounded-lg px-2 py-1 outline-none text-slate-700 focus:border-indigo-500">
+                        <button onclick="clearDateFilter()" class="bg-slate-100 hover:bg-slate-200 border border-slate-200 px-3 py-1 rounded-lg font-bold text-slate-600 transition-all ml-2">Clear</button>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs text-slate-600">
+                        <thead>
+                            <tr class="border-b border-slate-200 font-bold text-slate-500 uppercase tracking-wider">
+                                <th class="py-3 px-2">Timestamp Check</th>
+                                <th class="py-3 px-2">Enterprise Node</th>
+                                <th class="py-3 px-2">Engineer</th>
+                                <th class="py-3 px-2 text-center">M/E/DG/AC/FAC/IT</th>
+                                <th class="py-3 px-2">Breakdown Notes Breakdown</th>
+                                <th class="py-3 px-2">Notes / Remarks</th>
+                                <th class="py-3 px-2 text-center">SLA Rating</th>
+                                <th class="py-3 px-2 text-center">Binary Asset</th>
+                                <th class="py-3 px-2 text-right">Database Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="registryTableBody" class="divide-y divide-slate-100">
+                            {% for record in records | reverse %}
+                            <tr class="hover:bg-slate-50/80 data-row" data-date="{{ record.date }}">
+                                <td class="py-3 px-2 font-mono whitespace-nowrap text-slate-500">{{ record.timestamp }}</td>
+                                <td class="py-3 px-2 font-bold text-indigo-600">{{ record.company }}</td>
+                                <td class="py-3 px-2 font-semibold text-slate-900">{{ record.engineer }}</td>
+                                <td class="py-3 px-2 text-center font-mono whitespace-nowrap">
+                                    <span class="{% if record.machine == 'Checked' %}text-emerald-600 font-bold{% else %}text-slate-300{% endif %}">M</span> |
+                                    <span class="{% if record.electrical == 'Checked' %}text-emerald-600 font-bold{% else %}text-slate-300{% endif %}">E</span> |
+                                    <span class="{% if record.dg == 'Checked' %}text-emerald-600 font-bold{% else %}text-slate-300{% endif %}">DG</span> |
+                                    <span class="{% if record.ac == 'Checked' %}text-emerald-600 font-bold{% else %}text-slate-300{% endif %}">AC</span> |
+                                    <span class="{% if record.facilities == 'Checked' %}text-emerald-600 font-bold{% else %}text-slate-300{% endif %}">FAC</span> |
+                                    <span class="{% if record.it == 'Checked' %}text-emerald-600 font-bold{% else %}text-slate-300{% endif %}">IT</span>
+                                </td>
+                                <td class="py-3 px-2 max-w-[220px] text-[11px] leading-relaxed">
+                                    <div class="text-slate-800"><span class="text-slate-400 font-semibold">1:</span> {{ record.breakdown_details_1 if record.breakdown_details_1 else 'None' }}</div>
+                                    <div class="text-slate-800"><span class="text-slate-400 font-semibold">2:</span> {{ record.breakdown_details_2 if record.breakdown_details_2 else 'None' }}</div>
+                                    <div class="text-slate-800"><span class="text-slate-400 font-semibold">3:</span> {{ record.breakdown_details_3 if record.breakdown_details_3 else 'None' }}</div>
+                                </td>
+                                <td class="py-3 px-2 max-w-[150px] truncate text-slate-500 italic" title="{{ record.remarks }}">{{ record.remarks if record.remarks else 'None' }}</td>
+                                <td class="py-3 px-2 text-center font-bold whitespace-nowrap">
+                                    {% if record.sla_rating == 'ON TIME' %}
+                                        <span class="text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded border border-emerald-200">🟢 ON TIME</span>
+                                    {% else %}
+                                        <span class="text-amber-700 bg-amber-50 px-2.5 py-1 rounded border border-amber-200">🟡 DELAYED</span>
+                                    {% endif %}
+                                </td>
+                                <td class="py-3 px-2 text-center whitespace-nowrap">
+                                    {% if record.filename %}
+                                        <a href="{{ url_for('uploaded_file', filename=record.filename) }}" target="_blank" class="text-indigo-600 hover:underline font-bold">📄 Open File</a>
+                                    {% else %}
+                                        <span class="text-slate-300">No Asset</span>
+                                    {% endif %}
+                                </td>
+                                <td class="py-3 px-2 text-right whitespace-nowrap">
+                                    <form action="{{ url_for('delete_record', record_id=record.id) }}" method="POST" onsubmit="
+                                        let pass = prompt('🔒 ADMIN VERIFICATION KEY:');
+                                        if (pass == null || pass.trim() === '') return false;
+                                        this.querySelector('.admin-pass-field').value = pass; return true;
+                                    " class="inline-block">
+                                        <input type="hidden" name="admin_password" class="admin-pass-field" value="">
+                                        <button type="submit" class="text-rose-600 hover:text-rose-700 border border-rose-200 bg-rose-50 px-2.5 py-1 rounded font-bold transition-all">Remove</button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr id="noDataRow">
+                                <td colspan="9" class="text-center py-8 text-slate-400">No logged actions present inside the active ledger.</td>
+                            </tr>
+                            {% endfor %}
+                            <tr id="noFilterMatchRow" class="hidden">
+                                <td colspan="9" class="text-center py-8 text-slate-400">No historical metrics record found matching the active date window filter constraint.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script>
+        // Form Checkbox Enforcement Logics
+        const engineerSelect = document.getElementById('engineerSelect');
+        const submitBtn = document.getElementById('submitBtn');
+
+        const chkMachine = document.getElementById('chk-machine');
+        const chkElectrical = document.getElementById('chk-electrical');
+        const chkDg = document.getElementById('chk-dg');
+        const chkAc = document.getElementById('chk-ac');
+        const chkFacilities = document.getElementById('chk-facilities');
+        const chkIt = document.getElementById('chk-it');
+
+        const containerMachine = document.getElementById('container-machine');
+        const containerElectrical = document.getElementById('container-electrical');
+        const containerDg = document.getElementById('container-dg');
+        const containerAc = document.getElementById('container-ac');
+        const containerFacilities = document.getElementById('container-facilities');
+        const containerIt = document.getElementById('container-it');
+
+        function enforceValidationRules() {
+            const engineer = engineerSelect.value;
+
+            // Reset state
+            const allCheckboxes = [chkMachine, chkElectrical, chkDg, chkAc, chkFacilities, chkIt];
+            const allContainers = [containerMachine, containerElectrical, containerDg, containerAc, containerFacilities, containerIt];
+
+            allCheckboxes.forEach(cb => { cb.disabled = true; cb.checked = false; });
+            allContainers.forEach(div => div.classList.add('disabled-card'));
+
+            if (engineer === "Selva" || engineer === "Solomon") {
+                chkIt.disabled = false;
+                containerIt.classList.remove('disabled-card');
+            } else if (engineer === "Abu" || engineer === "Prakasha" || engineer === "Siva") {
+                chkFacilities.disabled = false;
+                containerFacilities.classList.remove('disabled-card');
+            } else if (engineer === "Shanteshwar Maddheshia") {
+                chkFacilities.disabled = false;
+                chkIt.disabled = false;
+                containerFacilities.classList.remove('disabled-card');
+                containerIt.classList.remove('disabled-card');
+            } else if (["Anand", "Balaji", "Bharatha"].includes(engineer)) {
+                [chkMachine, chkElectrical, chkDg, chkAc].forEach(cb => cb.disabled = false);
+                [containerMachine, containerElectrical, containerDg, containerAc].forEach(div => div.classList.remove('disabled-card'));
+            }
+            validateFormSubmission();
+        }
+
+        function validateFormSubmission() {
+            const engineer = engineerSelect.value;
+            let isValid = false;
+
+            if (engineer === "Selva" || engineer === "Solomon") {
+                isValid = chkIt.checked;
+            } else if (engineer === "Abu" || engineer === "Prakasha" || engineer === "Siva") {
+                isValid = chkFacilities.checked;
+            } else if (engineer === "Shanteshwar Maddheshia") {
+                isValid = chkFacilities.checked && chkIt.checked;
+            } else if (["Anand", "Balaji", "Bharatha"].includes(engineer)) {
+                isValid = chkMachine.checked && chkElectrical.checked && chkDg.checked && chkAc.checked;
+            }
+
+            submitBtn.disabled = !isValid;
+        }
+
+        engineerSelect.addEventListener('change', enforceValidationRules);
+        [chkMachine, chkElectrical, chkDg, chkAc, chkFacilities, chkIt].forEach(cb => {
+            cb.addEventListener('change', validateFormSubmission);
+        });
+
+        // Initialize Form Rules on DOM load
+        document.addEventListener("DOMContentLoaded", enforceValidationRules);
+
+        // Date Filtering Logic
+        const filterStartDate = document.getElementById('filterStartDate');
+        const filterEndDate = document.getElementById('filterEndDate');
+        const matchRowMessage = document.getElementById('noFilterMatchRow');
+
+        function filterTableByDate() {
+            const startVal = filterStartDate.value;
+            const endVal = filterEndDate.value;
+            const rows = document.querySelectorAll('.data-row');
+            let visibleCount = 0;
+
+            rows.forEach(row => {
+                const rowDateStr = row.getAttribute('data-date');
+                let visible = true;
+
+                if (startVal && rowDateStr < startVal) visible = false;
+                if (endVal && rowDateStr > endVal) visible = false;
+
+                if (visible) {
+                    row.classList.remove('hidden');
+                    visibleCount++;
+                } else {
+                    row.classList.add('hidden');
+                }
+            });
+
+            if (rows.length > 0) {
+                if (visibleCount === 0) {
+                    matchRowMessage.classList.remove('hidden');
+                } else {
+                    matchRowMessage.classList.add('hidden');
+                }
+            }
+        }
+
+        function clearDateFilter() {
+            filterStartDate.value = '';
+            filterEndDate.value = '';
+            filterTableByDate();
+        }
+
+        filterStartDate.addEventListener('change', filterTableByDate);
+        filterEndDate.addEventListener('change', filterTableByDate);
+
+        // Chart Render Block Configuration
+        const ctx = document.getElementById('slaComparisonChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['Anand', 'Balaji', 'Bharatha', 'Abu', 'Selva', 'Solomon', 'Prakasha', 'Shanteshwar', 'Siva'],
+                datasets: [
+                    {
+                        label: 'Printo SLA Score %',
+                        data: [
+                            {{ metrics.Anand.printo_sla }},
+                            {{ metrics.Balaji.printo_sla }},
+                            {{ metrics.Bharatha.printo_sla }},
+                            {{ metrics.Abu.printo_sla }},
+                            {{ metrics.Selva.printo_sla }},
+                            {{ metrics.Solomon.printo_sla }},
+                            {{ metrics.Prakasha.printo_sla }},
+                            {{ metrics['Shanteshwar Maddheshia'].printo_sla if metrics['Shanteshwar Maddheshia'] else 0 }},
+                            {{ metrics.Siva.printo_sla if metrics.Siva else 0 }}
+                        ],
+                        backgroundColor: 'rgba(79, 70, 229, 0.75)',
+                        borderColor: '#4f46e5',
+                        borderWidth: 1.5
+                    },
+                    {
+                        label: 'Canvera SLA Score %',
+                        data: [
+                            {{ metrics.Anand.canvera_sla }},
+                            {{ metrics.Balaji.canvera_sla }},
+                            {{ metrics.Bharatha.canvera_sla }},
+                            {{ metrics.Abu.canvera_sla }},
+                            {{ metrics.Selva.canvera_sla }},
+                            {{ metrics.Solomon.canvera_sla }},
+                            {{ metrics.Prakasha.canvera_sla }},
+                            {{ metrics['Shanteshwar Maddheshia'].canvera_sla if metrics['Shanteshwar Maddheshia'] else 0 }},
+                            {{ metrics.Siva.canvera_sla if metrics.Siva else 0 }}
+                        ],
+                        backgroundColor: 'rgba(219, 39, 119, 0.75)',
+                        borderColor: '#db2777',
+                        borderWidth: 1.5
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { labels: { color: '#475569', font: { size: 10 } } }
+                },
+                scales: {
+                    y: { max: 100, min: 0, grid: { color: 'rgba(0,0,0,0.04)' }, ticks: { color: '#64748b', font: { size: 9 } } },
+                    x: { grid: { display: false }, ticks: { color: '#475569', font: { size: 10, weight: 'bold' } } }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
